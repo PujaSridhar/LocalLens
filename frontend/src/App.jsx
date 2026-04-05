@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { LoadingState } from "./components/LoadingState";
+import { MapView } from "./components/MapView";
+import { NeighborhoodCard } from "./components/NeighborhoodCard";
+import { SearchBar } from "./components/SearchBar";
+import { VenueCard } from "./components/VenueCard";
+
+const DEFAULT_QUERY =
+  "I'm in Lisbon and want a cozy independent coffee shop to work from, nothing corporate, maybe with art on the walls near Alfama";
+
+const FALLBACK_DATA = {
+  parsed_query: {
+    raw_query: "",
+    city: "",
+    neighborhood: null,
+    venue_type: "",
+    vibes: [],
+    constraints: [],
+    dealbreakers: [],
+    occasion: null,
+  },
+  venues: [],
+  neighborhood: null,
+  agent_trace: [],
+};
+
+export default function App() {
+  const [query, setQuery] = useState(DEFAULT_QUERY);
+  const [result, setResult] = useState(FALLBACK_DATA);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch("http://localhost:8000/api/search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(errorBody?.detail || "Search failed");
+      }
+
+      const data = await response.json();
+      setResult(data);
+    } catch (submissionError) {
+      setError(submissionError.message || "Backend not reachable yet. Start FastAPI to see live search results.");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  const hasResults = result.venues.length > 0 && result.neighborhood;
+  const locationLabel = result.parsed_query.neighborhood || result.parsed_query.city;
+  const topVenue = result.venues[0];
+
+  return (
+    <div className="page-shell">
+      <div className="background-wash background-wash-left" />
+      <div className="background-wash background-wash-right" />
+
+      <main className="app-shell">
+        <section className="hero-card">
+          <div className="hero-copy">
+            <p className="eyebrow">Find your place, know your city</p>
+            <h1>Search your city the way people actually think.</h1>
+            <p className="hero-text">
+              Describe a vibe, a need, or a moment. LocalLens turns that into a shortlist of local spots
+              and tells you what the neighborhood around them actually feels like.
+            </p>
+          </div>
+          <div className="hero-side">
+            <div className="hero-stat">
+              <strong>1 sentence in</strong>
+              <span>Warm, ranked, sourced picks out</span>
+            </div>
+            <div className="hero-stat">
+              <strong>Small-business first</strong>
+              <span>Built to surface places chains usually bury</span>
+            </div>
+            <div className="hero-stat hero-stat-accent">
+              <strong>Live city view</strong>
+              <span>Mapped against real coordinates from the returned shortlist</span>
+            </div>
+          </div>
+        </section>
+
+        <SearchBar
+          query={query}
+          onQueryChange={setQuery}
+          onSubmit={handleSubmit}
+          isLoading={isLoading}
+        />
+
+        {error ? <p className="error-banner">{error}</p> : null}
+
+        {isLoading ? <LoadingState /> : null}
+
+        {hasResults ? (
+          <section className="results-layout">
+            <div className="results-main">
+              <section className="results-summary-card">
+                <div className="section-heading">
+                  <p className="eyebrow">Top matches</p>
+                  <h2>Best fits for {locationLabel}</h2>
+                </div>
+                <div className="summary-grid">
+                  <div>
+                    <span className="summary-label">Best overall pick</span>
+                    <strong>{topVenue?.name}</strong>
+                  </div>
+                  <div>
+                    <span className="summary-label">Search type</span>
+                    <strong>{result.parsed_query.venue_type}</strong>
+                  </div>
+                  <div>
+                    <span className="summary-label">Mood</span>
+                    <strong>{result.parsed_query.vibes.slice(0, 3).join(" · ") || "Open-ended"}</strong>
+                  </div>
+                </div>
+              </section>
+
+              <div className="venue-list">
+                {result.venues.map((venue, index) => (
+                  <VenueCard key={venue.id} venue={venue} index={index} />
+                ))}
+              </div>
+            </div>
+
+            <aside className="results-side">
+              <NeighborhoodCard neighborhood={result.neighborhood} />
+              <MapView venues={result.venues} city={result.parsed_query.city} />
+
+              <section className="trace-card">
+                <p className="eyebrow">Behind the scenes</p>
+                <h3>The four-agent flow</h3>
+                <ul>
+                  {result.agent_trace.map((trace) => (
+                    <li key={trace.agent}>
+                      <strong>{trace.agent}</strong>
+                      <span>{trace.summary}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </aside>
+          </section>
+        ) : (
+          <section className="empty-state">
+            <p className="eyebrow">Try a city anywhere</p>
+            <h2>Search for a place the human way.</h2>
+            <p>
+              Use the sample prompt above or write your own city and neighborhood, then start the backend to see ranked venues,
+              neighborhood notes, and the agent trace.
+            </p>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
