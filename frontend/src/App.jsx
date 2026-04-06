@@ -5,8 +5,7 @@ import { NeighborhoodCard } from "./components/NeighborhoodCard";
 import { SearchBar } from "./components/SearchBar";
 import { VenueCard } from "./components/VenueCard";
 
-const DEFAULT_QUERY =
-  "I'm in Lisbon and want a cozy independent coffee shop to work from, nothing corporate, maybe with art on the walls near Alfama";
+const DEFAULT_QUERY = "";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
 const SEARCH_URL = `${API_BASE_URL}/api/search`;
 const HEALTH_URL = `${API_BASE_URL}/api/health`;
@@ -206,7 +205,7 @@ export default function App() {
             <p className="eyebrow">Try a city anywhere</p>
             <h2>Search for a place the human way.</h2>
             <p>
-              Use the sample prompt above or write your own city and neighborhood, then start the backend to see ranked venues,
+              Use the Tokyo placeholder or write your own city and neighborhood, then start the backend to see ranked venues,
               neighborhood notes, and the agent trace.
             </p>
           </section>
