@@ -29,7 +29,7 @@ def _score_venue(parsed: ParsedQuery, venue: Venue) -> float:
     if venue.hidden_gem:
         score += 5
 
-    return round(score, 1)
+    return round(min(score, 100.0), 1)
 
 
 def _build_reason(parsed: ParsedQuery, venue: Venue) -> str:

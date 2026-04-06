@@ -1,4 +1,4 @@
-export function SearchBar({ query, onQueryChange, onSubmit, isLoading, backendStatus }) {
+export function SearchBar({ query, onQueryChange, onSubmit, isLoading, backendStatus, hasResults }) {
   function handleKeyDown(event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -25,7 +25,7 @@ export function SearchBar({ query, onQueryChange, onSubmit, isLoading, backendSt
       />
       <div className="search-actions">
         <button className="primary-button" type="submit" disabled={isLoading}>
-          {isLoading ? "Searching your city..." : "Find my place"}
+          {isLoading ? "Searching your city..." : hasResults ? "Find a new place" : "Find my place"}
         </button>
         <p className="search-hint">
           No filters, no dropdown maze. Just describe the mood.

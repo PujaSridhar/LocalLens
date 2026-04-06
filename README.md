@@ -66,9 +66,6 @@ The backend now expects real API keys. It does not use demo fallback venues anym
 Required:
 
 - `GOOGLE_PLACES_API_KEY`
-
-Optional:
-
 - `FOURSQUARE_API_KEY`
 - `GROQ_API_KEY`
 - `WALKSCORE_API_KEY`

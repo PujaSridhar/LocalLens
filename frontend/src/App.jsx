@@ -9,6 +9,7 @@ const DEFAULT_QUERY = "";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
 const SEARCH_URL = `${API_BASE_URL}/api/search`;
 const HEALTH_URL = `${API_BASE_URL}/api/health`;
+const SHARE_PARAM = "shared";
 
 const FALLBACK_DATA = {
   parsed_query: {
@@ -32,7 +33,10 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [backendStatus, setBackendStatus] = useState("idle");
+  const [shareStatus, setShareStatus] = useState("");
   const warmupPromiseRef = useRef(null);
+  const loadingRef = useRef(null);
+  const resultsRef = useRef(null);
 
   async function wakeBackend(timeoutMs = 25000) {
     if (warmupPromiseRef.current) {
@@ -70,10 +74,45 @@ export default function App() {
     wakeBackend(12000);
   }, []);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const sharedState = url.searchParams.get(SHARE_PARAM);
+
+    if (!sharedState) {
+      return;
+    }
+
+    try {
+      const parsedState = JSON.parse(decodeURIComponent(sharedState));
+      if (parsedState?.venues?.length) {
+        setResult(parsedState);
+      }
+    } catch {
+      // Ignore malformed shared state.
+    }
+  }, []);
+
+  const hasResults = result.venues.length > 0 && result.neighborhood;
+  const locationLabel = result.parsed_query.neighborhood || result.parsed_query.city;
+  const topVenue = result.venues[0];
+
+  useEffect(() => {
+    if (isLoading) {
+      loadingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (hasResults && !isLoading) {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hasResults, isLoading]);
+
   async function handleSubmit(event) {
     event.preventDefault();
     setIsLoading(true);
     setError("");
+    setShareStatus("");
 
     try {
       await wakeBackend(25000);
@@ -94,6 +133,9 @@ export default function App() {
 
       const data = await response.json();
       setResult(data);
+      const url = new URL(window.location.href);
+      url.searchParams.set(SHARE_PARAM, encodeURIComponent(JSON.stringify(data)));
+      window.history.replaceState({}, "", url.toString());
     } catch (submissionError) {
       setError(
         submissionError.message ||
@@ -104,9 +146,39 @@ export default function App() {
     }
   }
 
-  const hasResults = result.venues.length > 0 && result.neighborhood;
-  const locationLabel = result.parsed_query.neighborhood || result.parsed_query.city;
-  const topVenue = result.venues[0];
+  async function handleShareResults() {
+    if (!hasResults) {
+      return;
+    }
+
+    const lines = result.venues.map(
+      (venue, index) => `${index + 1}. ${venue.name} — ${venue.neighborhood} — ${venue.reason}`
+    );
+    const shareText = [
+      `LocalLens picks for ${locationLabel}`,
+      ...lines,
+      `Neighborhood snapshot: ${result.neighborhood.vibe}`,
+    ].join("\n");
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set(SHARE_PARAM, encodeURIComponent(JSON.stringify(result)));
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: `LocalLens picks for ${locationLabel}`,
+          text: shareText,
+          url: shareUrl.toString(),
+        });
+        setShareStatus("Shared.");
+        return;
+      }
+
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl.toString()}`);
+      setShareStatus("Copied shortlist link to clipboard.");
+    } catch {
+      setShareStatus("Could not share right now.");
+    }
+  }
 
   return (
     <div className="page-shell">
@@ -145,14 +217,19 @@ export default function App() {
           onSubmit={handleSubmit}
           isLoading={isLoading}
           backendStatus={backendStatus}
+          hasResults={hasResults}
         />
 
         {error ? <p className="error-banner">{error}</p> : null}
 
-        {isLoading ? <LoadingState /> : null}
+        {isLoading ? (
+          <div ref={loadingRef}>
+            <LoadingState />
+          </div>
+        ) : null}
 
         {hasResults ? (
-          <section className="results-layout">
+          <section className="results-layout" ref={resultsRef}>
             <div className="results-main">
               <section className="results-summary-card">
                 <div className="section-heading">
@@ -172,6 +249,12 @@ export default function App() {
                     <span className="summary-label">Mood</span>
                     <strong>{result.parsed_query.vibes.slice(0, 3).join(" · ") || "Open-ended"}</strong>
                   </div>
+                </div>
+                <div className="summary-actions">
+                  <button className="secondary-button" type="button" onClick={handleShareResults}>
+                    Share these results
+                  </button>
+                  {shareStatus ? <p className="share-status">{shareStatus}</p> : null}
                 </div>
               </section>
 

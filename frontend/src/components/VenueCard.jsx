@@ -2,7 +2,13 @@ function priceLabel(level) {
   return "$".repeat(level || 1);
 }
 
+function shouldShowHiddenGem(venue) {
+  return venue.hidden_gem || (venue.review_count > 0 && venue.review_count < 500 && venue.rating >= 4.5);
+}
+
 export function VenueCard({ venue, index }) {
+  const isHiddenGem = shouldShowHiddenGem(venue);
+
   return (
     <article className="venue-card">
       <div className="venue-topline">
@@ -16,7 +22,7 @@ export function VenueCard({ venue, index }) {
             {venue.rating.toFixed(1)} rating · {venue.neighborhood} · {priceLabel(venue.price_level)}
           </p>
         </div>
-        {venue.hidden_gem ? <span className="badge">Hidden Gem</span> : null}
+        {isHiddenGem ? <span className="badge">Hidden Gem</span> : null}
       </div>
       <div className="venue-score-row">
         <div className="score-chip">
@@ -26,8 +32,8 @@ export function VenueCard({ venue, index }) {
         <p className="venue-address">{venue.address}</p>
       </div>
       <p className="venue-reason">{venue.reason}</p>
-      <ul className="detail-row">
-        {venue.open_now ? <li>Open now</li> : <li>Check hours</li>}
+      <ul className="detail-row detail-bullets">
+        <li>{venue.open_now ? "Open now" : "Check hours"}</li>
         <li>{venue.transit_text}</li>
         <li>{venue.distance_text}</li>
       </ul>

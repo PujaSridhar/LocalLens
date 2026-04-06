@@ -301,6 +301,29 @@ h2 {
   opacity: 0.72;
 }
 
+.secondary-button {
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 13px 18px;
+  color: var(--text);
+  background: rgba(255, 250, 243, 0.88);
+  cursor: pointer;
+  font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 600;
+  transition: background 160ms ease;
+}
+
+.secondary-button:hover {
+  background: rgba(255, 250, 243, 0.98);
+}
+
+.share-status {
+  margin: 0;
+  font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .error-banner {
   margin: 16px 0 0;
   padding: 15px 18px;
@@ -375,6 +398,13 @@ h2 {
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.summary-actions {
+  display: flex;
+  align-items: center;
   gap: 14px;
   margin-top: 18px;
 }
@@ -532,6 +562,13 @@ h2 {
   display: flex;
   gap: 10px;
   margin-top: 14px;
+}
+
+.detail-bullets {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--muted);
 }
 
 .source-row {
@@ -745,7 +782,8 @@ h2 {
   .search-actions,
   .venue-heading,
   .venue-score-row,
-  .snapshot-grid {
+  .snapshot-grid,
+  .summary-actions {
     flex-direction: column;
     align-items: stretch;
   }
