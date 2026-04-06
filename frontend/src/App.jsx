@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoadingState } from "./components/LoadingState";
 import { MapView } from "./components/MapView";
 import { NeighborhoodCard } from "./components/NeighborhoodCard";
@@ -7,6 +7,9 @@ import { VenueCard } from "./components/VenueCard";
 
 const DEFAULT_QUERY =
   "I'm in Lisbon and want a cozy independent coffee shop to work from, nothing corporate, maybe with art on the walls near Alfama";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/$/, "");
+const SEARCH_URL = `${API_BASE_URL}/api/search`;
+const HEALTH_URL = `${API_BASE_URL}/api/health`;
 
 const FALLBACK_DATA = {
   parsed_query: {
@@ -29,6 +32,44 @@ export default function App() {
   const [result, setResult] = useState(FALLBACK_DATA);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [backendStatus, setBackendStatus] = useState("idle");
+  const warmupPromiseRef = useRef(null);
+
+  async function wakeBackend(timeoutMs = 25000) {
+    if (warmupPromiseRef.current) {
+      return warmupPromiseRef.current;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    setBackendStatus("waking");
+
+    warmupPromiseRef.current = fetch(HEALTH_URL, {
+      method: "GET",
+      mode: "cors",
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("Backend wake-up failed.");
+        }
+        setBackendStatus("ready");
+      })
+      .catch(() => {
+        setBackendStatus("offline");
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+        warmupPromiseRef.current = null;
+      });
+
+    return warmupPromiseRef.current;
+  }
+
+  useEffect(() => {
+    wakeBackend(12000);
+  }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -36,8 +77,11 @@ export default function App() {
     setError("");
 
     try {
-      const response = await fetch("http://localhost:8000/api/search", {
+      await wakeBackend(25000);
+
+      const response = await fetch(SEARCH_URL, {
         method: "POST",
+        mode: "cors",
         headers: {
           "Content-Type": "application/json",
         },
@@ -52,7 +96,10 @@ export default function App() {
       const data = await response.json();
       setResult(data);
     } catch (submissionError) {
-      setError(submissionError.message || "Backend not reachable yet. Start FastAPI to see live search results.");
+      setError(
+        submissionError.message ||
+          "Backend not reachable yet. If this is Render waking from sleep, wait a few seconds and try again."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -98,6 +145,7 @@ export default function App() {
           onQueryChange={setQuery}
           onSubmit={handleSubmit}
           isLoading={isLoading}
+          backendStatus={backendStatus}
         />
 
         {error ? <p className="error-banner">{error}</p> : null}

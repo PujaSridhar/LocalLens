@@ -1,4 +1,4 @@
-export function SearchBar({ query, onQueryChange, onSubmit, isLoading }) {
+export function SearchBar({ query, onQueryChange, onSubmit, isLoading, backendStatus }) {
   function handleKeyDown(event) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -31,6 +31,9 @@ export function SearchBar({ query, onQueryChange, onSubmit, isLoading }) {
           No filters, no dropdown maze. Just describe the mood.
         </p>
       </div>
+      {backendStatus === "waking" ? (
+        <p className="backend-status">Waking up the search engine on Render. First query can take a little longer.</p>
+      ) : null}
       <p className="positioning-line">Google Maps ranks by reviews. LocalLens ranks by your vibe.</p>
     </form>
   );

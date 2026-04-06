@@ -241,6 +241,13 @@ h2 {
   font-size: 0.95rem;
 }
 
+.backend-status {
+  margin: 14px 0 0;
+  font-family: "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
 .search-input {
   width: 100%;
   min-height: 136px;
